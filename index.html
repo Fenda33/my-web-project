@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CS3483 HandPose Detection Assignment</title>
+  
+    <script src="https://unpkg.com/ml5@0.12.2/dist/ml5.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 16px;
+            opacity: 0.8;
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            padding: 20px;
+        }
+        
+        .canvas-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+        }
+        
+        .controls {
+            background: #ecf0f1;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        
+        .control-group {
+            margin-bottom: 25px;
+        }
+        
+        .control-group h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #bdc3c7;
+        }
+        
+        .mode-btn {
+            width: 100%;
+            padding: 12px;
+            margin: 5px 0;
+            border: none;
+            border-radius: 8px;
+            background: #3498db;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .mode-btn:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+        
+        .mode-btn.active {
+            background: #e74c3c;
+            box-shadow: 0 4px 8px rgba(231, 76, 60, 0.3);
+        }
+        
+        .status-info {
+            background: #34495e;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+        
+        .key-shortcut {
+            display: inline-block;
+            background: #2c3e50;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: monospace;
+            margin: 0 2px;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>CS3483 Multimodal Interface Design Assignment</h1>
+            <p>Hand Pose-Based Image Interaction System</p>
+        </div>
+        
+        <div class="content">
+            <div class="canvas-section">
+                <div id="canvas-container"></div>
+            </div>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <h3>📋 Operation Modes</h3>
+                    <button class="mode-btn" onclick="setMode('normal')" id="btn-normal">
+                        🏠 Normal Mode
+                    </button>
+                    <button class="mode-btn" onclick="setMode('view')" id="btn-view">
+                        👁️ View Mode (V Key)
+                    </button>
+                    <button class="mode-btn" onclick="setMode('freehand')" id="btn-freehand">
+                        ✏️ Freehand Drawing (F Key)
+                    </button>
+                    <button class="mode-btn" onclick="setMode('circle')" id="btn-circle">
+                        ⭕ Circle Mode (C Key)
+                    </button>
+                    <button class="mode-btn" onclick="exitMode()" id="btn-exit">
+                        🚪 Exit Mode (E Key)
+                    </button>
+                </div>
+                
+                <div class="control-group">
+                    <h3>🎮 Instructions</h3>
+                    <div style="font-size: 14px; line-height: 1.6;">
+                        <p>• <span class="key-shortcut">V</span> - View Mode (Local Clarity)</p>
+                        <p>• <span class="key-shortcut">F</span> - Freehand Drawing Mode</p>
+                        <p>• <span class="key-shortcut">C</span> - Circle Drawing Mode</p>
+                        <p>• <span class="key-shortcut">E</span> - Exit Current Mode</p>
+                        <p>• Use thumb and index finger distance to control circle size</p>
+                    </div>
+                </div>
+                
+                <div class="status-info">
+                    <h3>📊 System Status</h3>
+                    <div class="status-item">
+                        <span>Current Mode:</span>
+                        <span id="current-mode">Normal Mode</span>
+                    </div>
+                    <div class="status-item">
+                        <span>Hand Detection:</span>
+                        <span id="hand-status">Detecting...</span>
+                    </div>
+                    <div class="status-item">
+                        <span>Frame Rate:</span>
+                        <span id="fps">0</span>
+                    </div>
+                    <div class="status-item">
+                        <span>Image Size:</span>
+                        <span id="image-size">640x480</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load JavaScript files -->
+    <script src="sketch.js"></script>
+
+</body></html>
